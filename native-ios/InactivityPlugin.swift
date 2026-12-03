@@ -10,6 +10,11 @@ public class InactivityPlugin: CAPPlugin {
     // 呼ばれるたびに既存の予約を全解除してから登録し直す（差分更新はしない）
     @objc func scheduleReminder(_ call: CAPPluginCall) {
         let hoursList = call.getArray("hoursList", Double.self) ?? []
+        // title/bodyはJS側(page.tsx)がtr()で現在のアプリ内言語に合わせて組み立てたものを渡す。
+        // 過去の不具合: ここにハードコードした日本語文字列を使っていたため、アプリ内の言語設定・
+        // 端末のシステム言語のどちらを変えても常に日本語で通知されてしまっていた
+        let title = call.getString("title") ?? "しばらく開いていません"
+        let body = call.getString("body") ?? "今日のタスクを確認しましょう"
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { requests in
             let staleIds = requests.map { $0.identifier }.filter { $0.hasPrefix(InactivityPlugin.prefix) }
@@ -24,8 +29,8 @@ public class InactivityPlugin: CAPPlugin {
                 }
                 for (index, hours) in hoursList.enumerated() where hours > 0 {
                     let content = UNMutableNotificationContent()
-                    content.title = "しばらく開いていません"
-                    content.body = "今日のタスクを確認しましょう"
+                    content.title = title
+                    content.body = body
                     content.sound = .default
                     let trigger = UNTimeIntervalNotificationTrigger(timeInterval: hours * 3600, repeats: false)
                     let request = UNNotificationRequest(identifier: "\(InactivityPlugin.prefix)\(index)", content: content, trigger: trigger)

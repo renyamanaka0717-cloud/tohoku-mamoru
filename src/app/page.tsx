@@ -8874,7 +8874,7 @@ export default function App() {
             lastFireMs=fireMs;
             hoursList.push((fireMs-nowMs)/3600000);
           }
-          scheduleInactivityReminder(hoursList);
+          scheduleInactivityReminder(hoursList,tr('inactivityNotifTitle'),tr('inactivityNotifBody'));
         }
       } else {
         cancelInactivityReminder();
@@ -8882,7 +8882,7 @@ export default function App() {
     };
     document.addEventListener('visibilitychange',onVisibilityChange);
     return ()=>document.removeEventListener('visibilitychange',onVisibilityChange);
-  },[loaded,settings.appInactivityHours,settings.notificationsEnabled,settings.wakeTime,settings.sleepTime]);
+  },[loaded,settings.appInactivityHours,settings.notificationsEnabled,settings.wakeTime,settings.sleepTime,language]);
   useEffect(()=>{ if(loaded) localStorage.setItem(TAGS_KEY,JSON.stringify(globalTags)); },[globalTags,loaded]);
   useEffect(()=>{ if(loaded) localStorage.setItem(HISTORY_KEY,JSON.stringify(moveHistory)); },[moveHistory,loaded]);
   useEffect(()=>{ if(loaded) localStorage.setItem(CUSTOM_TABS_KEY,JSON.stringify(customTabs)); },[customTabs,loaded]);

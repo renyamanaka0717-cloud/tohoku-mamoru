@@ -38,6 +38,11 @@ class InactivityPlugin : Plugin() {
                 (hoursArr.opt(i) as? Number)?.let { hoursList.add(it.toDouble()) }
             }
         }
+        // title/bodyはJS側(page.tsx)がtr()で現在のアプリ内言語に合わせて組み立てたものを渡す。
+        // 過去の不具合: ここにハードコードした日本語文字列を使っていたため、アプリ内の言語設定・
+        // 端末のシステム言語のどちらを変えても常に日本語で通知されてしまっていた
+        val title = call.getString("title") ?: "しばらく開いていません"
+        val body = call.getString("body") ?: "今日のタスクを確認しましょう"
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         cancelAll(alarmManager)
 
@@ -52,8 +57,8 @@ class InactivityPlugin : Plugin() {
             val triggerAtMillis = System.currentTimeMillis() + (hours * 3600 * 1000).toLong()
             val intent = Intent(context, LocalNotifyReceiver::class.java).apply {
                 putExtra("id", "$PREFIX$index")
-                putExtra("title", "しばらく開いていません")
-                putExtra("body", "今日のタスクを確認しましょう")
+                putExtra("title", title)
+                putExtra("body", body)
                 putExtra("openShop", false)
             }
             val pendingIntent = PendingIntent.getBroadcast(

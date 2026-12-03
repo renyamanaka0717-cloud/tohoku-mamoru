@@ -1251,15 +1251,17 @@ Wear OSはApple WatchのWatchConnectivityとは全く異なる仕組み（Google
 
 **未解決なら再通知する（`STALE_REPEAT_HOURS`/`STALE_MAX_REPEATS`、放置タスク通知と共通の定数）:** アプリが開かれないままだと、最初の通知（起床時刻を考慮して調整済みの基準時刻）に加えて `STALE_REPEAT_HOURS`（6時間）おきに最大 `STALE_MAX_REPEATS`（5回）ぶんの通知をまとめて事前予約する（各回とも就寝時間帯を個別に回避する）。`scheduleInactivityReminder()` には単一の`hours`ではなく、この一連の時間数（`hoursList: number[]`）を渡す。アプリを開けば`cancelInactivityReminder()`で全件まとめて取り消される。
 
+**過去の不具合（実際のユーザー報告で発覚・修正済み）: 端末のシステム言語・アプリ内の言語設定をどちらに変えても、この通知だけ常に日本語（「しばらく開いていません」/「今日のタスクを確認しましょう」）で届いていた。** 他の通知（`syncTaskAlerts`等）はJS側が`tr()`で現在のアプリ内言語に合わせてtitle/bodyを組み立てた上でネイティブに渡す設計だが、`InactivityPlugin`だけは`scheduleReminder()`が`hoursList`しか受け取らず、`native-ios/InactivityPlugin.swift`/`native-android/InactivityPlugin.kt`の両方で通知文言を日本語のハードコード文字列（`"しばらく開いていません"`/`"今日のタスクを確認しましょう"`）として直接埋め込んでいた。修正: `scheduleInactivityReminder(hoursList,title,body)`に`title`/`body`引数を追加し、呼び出し元（`App`のこの`useEffect`）が`tr('inactivityNotifTitle')`/`tr('inactivityNotifBody')`で組み立てた文字列を渡すように変更、ネイティブ側は受け取った`title`/`body`をそのまま使う（引数が無い場合のみ旧来の日本語文字列にフォールバックする）。**新しくバックグラウンド事前予約系のCapacitorプラグインに通知文言を追加する時は、ネイティブ側に文言をハードコードせず、必ずJS側で`tr()`を使って組み立てた文字列を引数として渡す設計にすること**（この不具合はコンパイルエラーにならず、Web版では気づけない——ネイティブ実機でのみ発生し、かつ英語話者からの報告で初めて発覚した）。
+
 **データの流れ:**
 
 1. `src/app/page.tsx` の App コンポーネントに `document.visibilitychange` を監視する `useEffect` があり、
-   - **バックグラウンドに移った瞬間**（`visibilityState==='hidden'`）→ 最初の通知＋再通知ぶんの時間数配列（`hoursList`）を計算して `scheduleInactivityReminder(hoursList)` を呼ぶ
+   - **バックグラウンドに移った瞬間**（`visibilityState==='hidden'`）→ 最初の通知＋再通知ぶんの時間数配列（`hoursList`）を計算して `scheduleInactivityReminder(hoursList,tr('inactivityNotifTitle'),tr('inactivityNotifBody'))` を呼ぶ（`useEffect`の依存配列に`language`を含める——`tr`自体は`useI18n()`からその都度最新を取得するため、`language`が変わった時にこの effect が再登録されるようにするだけでよい）
    - **フォアグラウンドに戻った瞬間**（`visibilityState==='visible'`）→ `cancelInactivityReminder()` で予約済みの通知を全て取り消す（アプリを開いたのでタイマーをリセットする意味）
    - `settings.appInactivityHours<=0`（オフ）の場合は常に `cancelInactivityReminder()` のみ呼ぶ
    - `settings.notificationsEnabled` が false の場合はスケジュールしない
-2. `src/app/components/Inactivity.ts` — `scheduleInactivityReminder(hoursList)`/`cancelInactivityReminder()` がCapacitorカスタムプラグイン `InactivityPlugin` を呼ぶ（Web/開発環境では何もしない）
-3. `native-ios/InactivityPlugin.swift` — `scheduleReminder()` は既存の `app-inactivity-reminder-` prefixの予約を全解除してから（重複防止・タイマーリセット）、`hoursList`の各要素ごとに `UNTimeIntervalNotificationTrigger(timeInterval: hours*3600, repeats:false)` で1件ずつ（識別子 `app-inactivity-reminder-${index}`）予約し直す。`cancelReminder()` は同prefixの予約済みリクエストを全て削除するだけ
+2. `src/app/components/Inactivity.ts` — `scheduleInactivityReminder(hoursList,title,body)`/`cancelInactivityReminder()` がCapacitorカスタムプラグイン `InactivityPlugin` を呼ぶ（Web/開発環境では何もしない）
+3. `native-ios/InactivityPlugin.swift` — `scheduleReminder()` は既存の `app-inactivity-reminder-` prefixの予約を全解除してから（重複防止・タイマーリセット）、`hoursList`の各要素ごとに `UNTimeIntervalNotificationTrigger(timeInterval: hours*3600, repeats:false)` で1件ずつ（識別子 `app-inactivity-reminder-${index}`）、JS側から渡された`title`/`body`を使って予約し直す。`cancelReminder()` は同prefixの予約済みリクエストを全て削除するだけ
 
 ### Xcodeでの手動セットアップ（`ios/`はgitignore対象なので毎回必要）
 
@@ -1280,6 +1282,7 @@ Wear OSはApple WatchのWatchConnectivityとは全く異なる仕組み（Google
 - アプリ起動リマインダーの発火判定をJS側の `setTimeout`/`setInterval` で行おうとしない（アプリがバックグラウンド/未起動になるとタイマーは動かない。必ずネイティブの `UNTimeIntervalNotificationTrigger`（Android版は`AlarmManager`）で完結させる）
 - フォアグラウンドに戻った時に `cancelInactivityReminder()` を呼び忘れない（呼ばないと、アプリを頻繁に開いていても毎回のバックグラウンド移行で古いタイマーが残ったまま新しい予約と重複し得る。現状は同一IDで上書きされるため実害は少ないが、意図としては「開いたらリセット」が正しい）
 - 放置タスク通知（`laterReminderHours`）とアプリ起動リマインダー（`appInactivityHours`）を同じ設定値として扱わない（別々のフィールド・別々のUI・別々のPRO方針）
+- ネイティブ側（`InactivityPlugin.swift`/`.kt`）に通知のtitle/bodyをハードコードしない（アプリ内言語設定・端末のシステム言語のどちらを変えても反映されず常に日本語のまま届く不具合の実績あり。JS側で`tr()`で組み立てた文字列を`scheduleInactivityReminder(hoursList,title,body)`の引数として渡すこと）
 
 ---
 
