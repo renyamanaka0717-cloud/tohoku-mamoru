@@ -11091,10 +11091,16 @@ export default function App() {
               </div>
               <p className="text-sm font-semibold text-gray-700 mb-4 truncate">{src?.name??'-'}</p>
               <p className="text-lg font-bold text-gray-900 mb-6 break-words">{followUpViewTask.name}</p>
-              <button onClick={()=>{toggle(followUpViewTask.id);setFollowUpViewTask(null);}}
-                className="w-full py-3.5 rounded-2xl bg-[var(--c-primary)] text-white text-[15px] font-semibold">
-                {tr('multiSelectCompleteButton')}
-              </button>
+              {followUpViewTask.completed ? (
+                <div className="w-full py-3.5 rounded-2xl bg-gray-100 text-gray-400 text-[15px] font-semibold text-center">
+                  {tr('doneSectionLabel')}
+                </div>
+              ) : (
+                <button onClick={()=>{toggle(followUpViewTask.id);setFollowUpViewTask(null);}}
+                  className="w-full py-3.5 rounded-2xl bg-[var(--c-primary)] text-white text-[15px] font-semibold">
+                  {tr('multiSelectCompleteButton')}
+                </button>
+              )}
             </div>
           </div>
         );
