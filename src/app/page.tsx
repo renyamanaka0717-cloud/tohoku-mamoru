@@ -3780,6 +3780,7 @@ function FreeTimeCard({slot,fits,moreCount=0,height,onDragStart,onMoreClick,meas
                 onMouseDown={e=>startMouseLP(t,e)}
                 data-tour="tour-draggable"
                 className={`inline-flex items-center justify-center gap-1 min-w-12 bg-gray-100 rounded-full px-2.5 py-1 text-xs font-medium text-gray-500 select-none transition-transform${pressingId===t.id?' scale-95':''}`}>
+                {t.followUpSourceId&&<AppIcons.link size={10+iconDelta} className="text-gray-400"/>}
                 {t.deadlineAt&&<AppIcons.deadline size={10+iconDelta} className={deadlineLabelColor(t.deadlineAt)}/>}
                 <span>{t.name}</span>
               </button>
