@@ -3589,7 +3589,7 @@ function TaskModal({task,currentDate,prefillTime,prefillCategory,openIconSheet:i
 
 // ── TaskCard ──────────────────────────────────────────────────────────────────
 
-function TaskCard({task,onToggle,onEdit,globalTags,onSubtaskToggle,tabName,iconDelta=0}:{task:Task;onToggle:()=>void;onEdit:()=>void;globalTags:TagDef[];onSubtaskToggle?:(subtaskId:string)=>void;tabName?:string;iconDelta?:number;}) {
+function TaskCard({task,onToggle,onEdit,globalTags,onSubtaskToggle,tabName,iconDelta=0,followUpSourceName}:{task:Task;onToggle:()=>void;onEdit:()=>void;globalTags:TagDef[];onSubtaskToggle?:(subtaskId:string)=>void;tabName?:string;iconDelta?:number;followUpSourceName?:string;}) {
   const [openPanel,setOpenPanel] = useState<'subtask'|'memo'|null>(null);
   const {language} = useI18n();
   const endTime = (task.startTime&&(task.duration??0)>0) ? fromMin(toMin(task.startTime)+(task.duration??0)) : null;
@@ -3610,6 +3610,11 @@ function TaskCard({task,onToggle,onEdit,globalTags,onSubtaskToggle,tabName,iconD
             </p>
           )}
           <p className={`text-[15px] font-semibold leading-snug ${task.completed?'line-through text-gray-400':'text-gray-900'}`}>{task.name}</p>
+          {followUpSourceName&&(
+            <p className="text-[11px] text-gray-400 mt-1 flex items-center gap-1 truncate">
+              <AppIcons.link size={10+iconDelta} className="shrink-0"/><span className="truncate">{followUpSourceName}</span>
+            </p>
+          )}
           {(task.tags??[]).length>0&&(
             <div className="flex flex-wrap gap-1 mt-1">
               {(task.tags??[]).map(tag=>{
@@ -4023,6 +4028,7 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
     if(t.deadlineAt&&!t.completed) h+=18;
     if((t.tags??[]).length>0) h+=20;
     if(t.address) h+=16;
+    if(t.followUpSourceId) h+=16;
     if(t.memo) h+=16;
     if((t.subtasks??[]).length>0) h+=40;
     return h;
@@ -4436,7 +4442,7 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
               onTouchEnd={cancelLP}
               onTouchMove={cancelLP}
               onMouseDown={e=>startMouseLP(task,e)}>
-              <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>handleEdit(task)} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
+              <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>handleEdit(task)} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta} followUpSourceName={task.followUpSourceId?tasks.find(x=>x.id===task.followUpSourceId)?.name:undefined}/>
             </div>,
           ];
         }
@@ -4512,7 +4518,7 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
                     onTouchEnd={cancelLP}
                     onTouchMove={cancelLP}
                     onMouseDown={e=>startMouseLP(task,e)}>
-                    <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>handleEdit(task)} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
+                    <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>handleEdit(task)} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta} followUpSourceName={task.followUpSourceId?tasks.find(x=>x.id===task.followUpSourceId)?.name:undefined}/>
                   </div>
                 );
               })}
