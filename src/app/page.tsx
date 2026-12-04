@@ -3905,7 +3905,7 @@ function MultiDayColumn({date,label,isToday,tasks,wakeTime,sleepTime,onEdit,onAd
 
 // ── Timeline ──────────────────────────────────────────────────────────────────
 
-function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet,onAddAtTime,onDragStart,dragTaskId,yToTimeRef,layoutYRef,globalTags,todayHistory,onSubtaskToggle,lifePatterns=[],patternOverrides={},onPickColor,onEditTime,onOpenLater,customTabs=[]}:{
+function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet,onAddAtTime,onDragStart,dragTaskId,yToTimeRef,layoutYRef,globalTags,todayHistory,onSubtaskToggle,lifePatterns=[],patternOverrides={},onPickColor,onEditTime,onOpenLater,customTabs=[],onViewFollowUp}:{
   date:string;tasks:Task[];later:Task[];settings:Settings;now:string;
   onToggle:(id:string)=>void;onEdit:(t:Task)=>void;onEditIconSheet:(t:Task)=>void;
   onAddAtTime:(time:string)=>void;
@@ -3921,6 +3921,7 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
   onOpenLater?:()=>void;
   patternOverrides?:Record<string,string>;
   customTabs?:CustomTab[];
+  onViewFollowUp?:(t:Task)=>void;
 }) {
   const [pressingId,setPressingId] = useState<string|null>(null);
   const [historyOpen,setHistoryOpen] = useState(false);
@@ -3930,9 +3931,9 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
   const {tr} = useI18n();
   const iconDelta = FONT_SIZE_ICON_DELTA[settings.fontSize??'standard'];
   // 経過確認フォローアップタスクを時間指定してタイムライン上のカードをタップした時は、
-  // そのフォローアップタスク自身（名前程度しか情報を持たない）ではなく、元タスクの編集
-  // モーダルを開く（元タスクの文脈ごと確認してほしいというユーザーの要望）
-  const editTarget=(t:Task):Task=>t.followUpSourceId?(tasks.find(x=>x.id===t.followUpSourceId)??t):t;
+  // 通常のTaskModal（タグ・サブタスク等まで持つフルの編集画面）ではなく、専用の
+  // FollowUpViewModal（フォローアップタスク名＋元タスク名＋完了ボタンのみの最小構成）を開く
+  const handleEdit=(t:Task)=>{ if(t.followUpSourceId&&onViewFollowUp){ onViewFollowUp(t); } else { onEdit(t); } };
   // measuredH/freeChromeRefのキーは日付を含めること（重要・過去の不具合）: Timelineはdateが変わっても
   // 再マウントされない（<Timeline>にkeyを付けていない）ため、キーが単なる時刻文字列（"09:30"等）だと
   // 別の日の同じ時刻のタスク/空き時間カードの実測値を誤って使い回してしまい、日によって内容の高さが
@@ -4435,7 +4436,7 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
               onTouchEnd={cancelLP}
               onTouchMove={cancelLP}
               onMouseDown={e=>startMouseLP(task,e)}>
-              <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>onEdit(editTarget(task))} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
+              <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>handleEdit(task)} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
             </div>,
           ];
         }
@@ -4511,7 +4512,7 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
                     onTouchEnd={cancelLP}
                     onTouchMove={cancelLP}
                     onMouseDown={e=>startMouseLP(task,e)}>
-                    <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>onEdit(editTarget(task))} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
+                    <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>handleEdit(task)} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
                   </div>
                 );
               })}
@@ -8504,6 +8505,7 @@ export default function App() {
   // ウィジェットの「音声でタスク追加」ボタン（brainbox://addLaterVoice）経由で開いた時だけtrue。
   // TaskModalは開かず、専用のVoiceCapturePopupを表示する
   const [showVoicePopup,setShowVoicePopup] = useState(false);
+  const [followUpViewTask,setFollowUpViewTask] = useState<Task|null>(null);
   const [activeCategory,setActiveCat] = useState<string|null>(null);
   const [tabFilter,setTabFilter]       = useState<string[]>([]);
   const [showTabFilter,setShowTabFilter] = useState(false);
@@ -10717,6 +10719,7 @@ export default function App() {
           onPickColor={(target)=>{if(!isPremium){setAppProPrompt(true);return;}setColorPickTarget(target);}}
           onEditTime={openTimePicker}
           onOpenLater={()=>{if(showTour) return;setActiveTab('later');}}
+          onViewFollowUp={setFollowUpViewTask}
           customTabs={activeCategory===null?customTabs:[]}/>
       </main>
       ):(
@@ -11068,6 +11071,27 @@ export default function App() {
             if(text.trim()) addVoiceLaterTask(text.trim());
           }}/>
       )}
+
+      {/* ── 経過確認フォローアップタスクの専用ビュー（時間指定した経過確認タスクをタップした時） ── */}
+      {followUpViewTask&&(()=>{
+        const src=tasks.find(x=>x.id===followUpViewTask.followUpSourceId);
+        return (
+          <div className="fixed inset-0 z-[150] bg-black/40 flex items-end justify-center lg:items-center" onClick={()=>setFollowUpViewTask(null)}>
+            <div className="bg-white w-full max-w-md rounded-t-3xl lg:rounded-b-3xl px-5 pt-5 pb-8 shadow-2xl" onClick={e=>e.stopPropagation()}>
+              <div className="flex items-center gap-1.5 mb-1">
+                <AppIcons.link size={12} className="text-gray-400"/>
+                <span className="text-xs font-semibold text-gray-400">{tr('followUpOriginalTaskLabel')}</span>
+              </div>
+              <p className="text-sm font-semibold text-gray-700 mb-4 truncate">{src?.name??'-'}</p>
+              <p className="text-lg font-bold text-gray-900 mb-6 break-words">{followUpViewTask.name}</p>
+              <button onClick={()=>{toggle(followUpViewTask.id);setFollowUpViewTask(null);}}
+                className="w-full py-3.5 rounded-2xl bg-[var(--c-primary)] text-white text-[15px] font-semibold">
+                {tr('multiSelectCompleteButton')}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── 位置情報の事前説明（バックグラウンド位置情報をリクエストする全箇所で共通） ── */}
       {locationDisclosure&&(
