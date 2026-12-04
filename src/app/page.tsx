@@ -3929,6 +3929,10 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
   const roRef = useRef<ResizeObserver|null>(null);
   const {tr} = useI18n();
   const iconDelta = FONT_SIZE_ICON_DELTA[settings.fontSize??'standard'];
+  // 経過確認フォローアップタスクを時間指定してタイムライン上のカードをタップした時は、
+  // そのフォローアップタスク自身（名前程度しか情報を持たない）ではなく、元タスクの編集
+  // モーダルを開く（元タスクの文脈ごと確認してほしいというユーザーの要望）
+  const editTarget=(t:Task):Task=>t.followUpSourceId?(tasks.find(x=>x.id===t.followUpSourceId)??t):t;
   // measuredH/freeChromeRefのキーは日付を含めること（重要・過去の不具合）: Timelineはdateが変わっても
   // 再マウントされない（<Timeline>にkeyを付けていない）ため、キーが単なる時刻文字列（"09:30"等）だと
   // 別の日の同じ時刻のタスク/空き時間カードの実測値を誤って使い回してしまい、日によって内容の高さが
@@ -4431,7 +4435,7 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
               onTouchEnd={cancelLP}
               onTouchMove={cancelLP}
               onMouseDown={e=>startMouseLP(task,e)}>
-              <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>onEdit(task)} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
+              <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>onEdit(editTarget(task))} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
             </div>,
           ];
         }
@@ -4507,7 +4511,7 @@ function Timeline({date,tasks,later,settings,now,onToggle,onEdit,onEditIconSheet
                     onTouchEnd={cancelLP}
                     onTouchMove={cancelLP}
                     onMouseDown={e=>startMouseLP(task,e)}>
-                    <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>onEdit(task)} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
+                    <TaskCard task={task} onToggle={()=>onToggle(task.id)} onEdit={()=>onEdit(editTarget(task))} globalTags={globalTags} onSubtaskToggle={(sid)=>onSubtaskToggle(task.id,sid)} tabName={task.category?customTabs.find(t=>t.id===task.category)?.name:undefined} iconDelta={iconDelta}/>
                   </div>
                 );
               })}
