@@ -5502,7 +5502,7 @@ function BottomTabs({activeTab,onSwitchTab,onClose,tasks,shopItems,pendingCount,
   shopLocations,onShopLocations,isPremium,onOpenPro,
   notificationsEnabled,onEnableNotifications,isDesktop,customTabs,
   currentDate,globalTags,onOpenTagSettings,atLocationLimit,onOpenBulkInput,onSaveDockedTask,dockedFormKey,
-  onRequestLocationPermission
+  onRequestLocationPermission,onViewFollowUp
 }:{
   activeTab:'later'|'shop'; onSwitchTab:(t:'later'|'shop')=>void; onClose:()=>void;
   tasks:Task[]; shopItems:ShopItem[]; pendingCount:number; shopPending:number;
@@ -5517,6 +5517,7 @@ function BottomTabs({activeTab,onSwitchTab,onClose,tasks,shopItems,pendingCount,
   currentDate?:string; globalTags?:TagDef[]; onOpenTagSettings?:()=>void; atLocationLimit?:boolean;
   onOpenBulkInput?:()=>void; onSaveDockedTask?:(data:Omit<Task,'id'>[])=>void; dockedFormKey?:number;
   onRequestLocationPermission?:(source:string)=>Promise<boolean>;
+  onViewFollowUp?:(t:Task)=>void;
 }) {
   const {tr,language} = useI18n();
   const [shopInput,setShopInput] = useState('');
@@ -5607,7 +5608,7 @@ function BottomTabs({activeTab,onSwitchTab,onClose,tasks,shopItems,pendingCount,
         <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{background:t.color||'color-mix(in srgb, var(--c-primary) 15%, white)'}}>
           <LaterIc size={14} className={t.color?'text-white':'text-[var(--c-primary)]'}/>
         </div>
-        <div className="flex-1 min-w-0" onClick={()=>onEdit(t)}>
+        <div className="flex-1 min-w-0" onClick={()=>{if(t.followUpSourceId&&onViewFollowUp){onViewFollowUp(t);}else{onEdit(t);}}}>
           {t.recurrence&&t.date&&<p className="text-xs text-gray-400">{laterRecDateLabel(t.date)}</p>}
           {!t.recurrence&&(t.duration??0)>0&&<p className="text-xs text-gray-400">{durLabel(t.duration??0,language)}</p>}
           <p className="text-sm font-semibold text-gray-900">{t.name}</p>
@@ -10895,7 +10896,7 @@ export default function App() {
       {(activeTab||(isDesktop&&!panelCollapsed))&&(
         <BottomTabs activeTab={activeTab??'later'} onSwitchTab={setActiveTab} onClose={()=>setActiveTab(null)}
           tasks={filteredTasks} shopItems={shopItems} pendingCount={pendingCount} shopPending={shopPending}
-          onToggle={toggle} onEdit={openEdit}
+          onToggle={toggle} onEdit={openEdit} onViewFollowUp={setFollowUpViewTask}
           onAddShop={addShopItem} onToggleShop={toggleShop} onDeleteShop={deleteShop} onEditShop={editShopItem}
           onReorderLater={reorderLaterTasks}
           shopNotifSettings={shopNotifSettings} onShopNotifSettings={setShopNotifSettings}
