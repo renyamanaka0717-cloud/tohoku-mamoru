@@ -2692,6 +2692,7 @@ DEV_PREMIUM_CHANGED_EVENT  // プラン上書きの変更をPremiumProviderに�
 - **無料版は常にlocalStorage完結。ログインは課金のゲートではなく、設定画面からいつでも行える任意の操作。** Web版には元々課金の仕組みが無く、ブラウザ・開発環境では`isPremium`が常に`true`（既存方針）であるため、「PRO加入時にログインを促す」という条件分岐は作らず、「ログインすると複数端末同期が使えます」という価値訴求のみで誘導する。
 - **ログインしてもローカルデータ（localStorage）は一切削除しない。** クラウドへのアップロードは常に追加的（additive）で、移行に失敗してもローカルデータは無傷のまま残る。
 - **認証: Firebase Authentication、Google＋Appleログインのみ**（メール＋パスワードは提供しない）。`src/app/components/Cloud.ts`の`signInWithGoogle()`/`signInWithApple()`がWeb版は`signInWithPopup`（ポップアップブロック時は`signInWithRedirect`にフォールバック）を使う。Appleログインは旧実装（`AuthUser`型・生の`AppleID` JS SDK、`tl-auth-v1`キー、設定→アカウント画面の「近日公開」プレースホルダー3行）を置き換えたもの——Firebase Authが`OAuthProvider('apple.com')`としてApple自体を標準サポートしているため、生のAppleID SDKは不要になった。
+- **現在、設定画面のAppleログインボタンはユーザー判断で全プラットフォーム共通で非表示にしてある（`page.tsx`の`{false&&(<button onClick={onAppleSignIn}>...`）。** App Store審査ガイドライン4.8（サードパーティログインを提供する場合はApple IDログインも選択肢に含める必要がある）を当面気にせず様子見するための一時的な判断で、Google単体に一本化している。ネイティブ側の`AppleAuthPlugin`等のコード自体は変更していないため、復活させる時はこの`false&&`を外すだけでよい。**サポート対応等でユーザーに案内する時は、現状Googleログインしか使えないことを前提に話すこと**（Apple IDでログインできると案内しない）。
 - **データ: Cloud Firestore。** 既存のFirebase Analytics（`NEXT_PUBLIC_FIREBASE_*`環境変数）と同じFirebaseプロジェクトをそのまま使う。新しいプロジェクト作成は不要。
 
 ### Firestoreのデータモデル（安全な自動統合のための設計）
