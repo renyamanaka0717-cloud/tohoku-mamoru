@@ -2944,14 +2944,9 @@ npm run push-announcement -- ./announcement.json
 
 `getbrainbox.app`（apex）でアクセスされた時だけ`/`を`/landing.html`（公式サイト）にrewriteする。`app.getbrainbox.app`・既存の`brainbox-app.vercel.app`はこの条件にマッチしないため、従来通りアプリ本体（`page.tsx`）がそのまま表示される。**`www.getbrainbox.app`は現時点では対象に含めていない**（ユーザーから指定が無いため。必要になったら`has`の`value`に追加すること）。
 
-### ドメイン接続の手順（ユーザー側の作業・未実施）
+### ドメイン接続は完了済み
 
-このセッションからはVercel・Cloudflareのダッシュボードを直接操作できないため、以下はユーザー自身が行う必要がある。
-
-1. Vercelのプロジェクト設定 → Domains → `getbrainbox.app`と`app.getbrainbox.app`の両方を追加
-2. Vercelが表示するDNSレコード（apexは`A`レコードまたはCloudflareのCNAMEフラットニング対応のCNAME、サブドメインは`cname.vercel-dns.com`へのCNAME）を、CloudflareのDNS設定画面（Appleアカウントでログイン）に追加
-3. VercelがSSL証明書を発行するまで待つ（通常は数分〜1時間程度）
-4. 両ドメインでアプリ・公式サイトがそれぞれ正しく表示されることを確認する
+`getbrainbox.app`（apex、公式サイト）・`app.getbrainbox.app`（アプリ本体）とも実際に開けることをユーザーが確認済み。**サポート対応等でユーザーにアプリ本体のURLを案内する時は`app.getbrainbox.app`を使うこと**（apexの`getbrainbox.app`はlanding.htmlが表示されるため、アプリを探している相手に案内すると迷わせる）。`brainbox-app.vercel.app`も引き続き生きているが、新しいセッションで案内する時は独自ドメイン（`app.getbrainbox.app`）を優先すること。
 
 **避けるパターン:** このドメイン接続作業を、Vercel/CloudflareのAPIやMCPツールが無い状態で自動化しようとしない（このセッションにはその権限が無い。手順を案内するに留め、実際の操作はユーザーに委ねること）。
 
